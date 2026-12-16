@@ -242,7 +242,7 @@ func New(conf Config, staticKeysAndValues ...any) Logger {
 	format := SanitizeFormat(conf.Format)
 
 	if format == JSONFormat {
-		formatter = formatLogEventAsJson
+		formatter = formatLogEventAsJSON
 
 		// Don't mess up the json by letting logger print these:
 		prefix = ""
@@ -520,7 +520,7 @@ func expandKeyValuePairs(keyValuePairs []any) string {
 	return strings.Join(kvPairs, " ")
 }
 
-func formatLogEventAsJson(flags int, level LogLevelName, msg string, staticFields map[string]string, extraFields ...any) string {
+func formatLogEventAsJSON(flags int, level LogLevelName, msg string, staticFields map[string]string, extraFields ...any) string {
 	entry := jsonLogEntry{
 		Timestamp: time.Now().String(),
 		Level:     level,
@@ -528,7 +528,7 @@ func formatLogEventAsJson(flags int, level LogLevelName, msg string, staticField
 	}
 
 	// If there are an odd number of keys+values, round up, cuz empty key will still be added.
-	var numExtraKeyValuePairs int = (len(extraFields) + 1) / 2
+	numExtraKeyValuePairs := (len(extraFields) + 1) / 2
 
 	entry.Fields = make(map[string]string, len(staticFields)+numExtraKeyValuePairs)
 	maps.Copy(entry.Fields, staticFields)
