@@ -45,7 +45,7 @@ var _ = Describe("Logging functions", func() {
 				SetOutput(output)
 
 				timeBefore = time.Now()
-				New(Config{Format: JsonFormat, ID: "id"}).Error("oh no")
+				New(Config{Format: JSONFormat, ID: "id"}).Error("oh no")
 				timeAfter = time.Now()
 
 				Expect(json.Unmarshal(output.Bytes(), &entry)).To(BeNil())
@@ -78,7 +78,7 @@ var _ = Describe("Logging functions", func() {
 
 				output := new(bytes.Buffer)
 				SetOutput(output)
-				New(Config{Format: JsonFormat}).Error("oh no")
+				New(Config{Format: JSONFormat}).Error("oh no")
 
 				var entry jsonLogEntry
 				Expect(json.Unmarshal(output.Bytes(), &entry)).To(BeNil())
@@ -95,7 +95,7 @@ var _ = Describe("Logging functions", func() {
 
 			Context("Without dynamic fields", func() {
 				BeforeEach(func() {
-					logger = New(Config{Format: JsonFormat})
+					logger = New(Config{Format: JSONFormat})
 					output = new(bytes.Buffer)
 					logger.SetOutput(output)
 				})
@@ -112,7 +112,7 @@ var _ = Describe("Logging functions", func() {
 			Context("With dynamic fields", func() {
 				Context("Using a JsonFormat logger", func() {
 					It("has fields in entry", func() {
-						logger = New(Config{Format: JsonFormat})
+						logger = New(Config{Format: JSONFormat})
 						output = new(bytes.Buffer)
 						logger.SetOutput(output)
 
@@ -144,7 +144,7 @@ var _ = Describe("Logging functions", func() {
 
 			Context("Without dynamic fields", func() {
 				BeforeEach(func() {
-					logger = New(Config{Format: JsonFormat}, "static_field", "static_value")
+					logger = New(Config{Format: JSONFormat}, "static_field", "static_value")
 					output = new(bytes.Buffer)
 					logger.SetOutput(output)
 				})
@@ -163,7 +163,7 @@ var _ = Describe("Logging functions", func() {
 				Context("That are different", func() {
 					Context("Using a JsonFormat logger", func() {
 						BeforeEach(func() {
-							logger = New(Config{Format: JsonFormat}, "static_field", "static_value")
+							logger = New(Config{Format: JSONFormat}, "static_field", "static_value")
 							output = new(bytes.Buffer)
 							logger.SetOutput(output)
 						})
@@ -200,7 +200,7 @@ var _ = Describe("Logging functions", func() {
 				Context("That are same as static", func() {
 					Context("Using a JsonFormat logger", func() {
 						BeforeEach(func() {
-							logger = New(Config{Format: JsonFormat}, "static_field", "static_value")
+							logger = New(Config{Format: JSONFormat}, "static_field", "static_value")
 							output = new(bytes.Buffer)
 							logger.SetOutput(output)
 						})
@@ -231,14 +231,13 @@ var _ = Describe("Logging functions", func() {
 						})
 					})
 				})
-
 			})
 		})
 
 		Context("With odd number of key-value pairs of fields", func() {
 			Context("In static fields", func() {
 				It("uses corrupt static field key with regular dynamic fields", func() {
-					logger = New(Config{Format: JsonFormat}, "static_field", "static_value", "odd_key")
+					logger = New(Config{Format: JSONFormat}, "static_field", "static_value", "odd_key")
 					output := new(bytes.Buffer)
 					logger.SetOutput(output)
 
@@ -254,7 +253,7 @@ var _ = Describe("Logging functions", func() {
 
 			Context("In dynamic fields", func() {
 				It("uses static fields with corrupt dynamic key", func() {
-					logger = New(Config{Format: JsonFormat}, "static_field", "static_value")
+					logger = New(Config{Format: JSONFormat}, "static_field", "static_value")
 					output := new(bytes.Buffer)
 					logger.SetOutput(output)
 
@@ -270,7 +269,7 @@ var _ = Describe("Logging functions", func() {
 
 			Context("In both static and dynamic fields", func() {
 				It("has separate corrupt static and dynamic keys", func() {
-					logger = New(Config{Format: JsonFormat}, "static_field", "static_value", "static_odd_key")
+					logger = New(Config{Format: JSONFormat}, "static_field", "static_value", "static_odd_key")
 					output := new(bytes.Buffer)
 					logger.SetOutput(output)
 
@@ -289,7 +288,7 @@ var _ = Describe("Logging functions", func() {
 			var output *bytes.Buffer
 
 			BeforeEach(func() {
-				logger = New(Config{Format: JsonFormat}, "old_static_field", "old_static_value")
+				logger = New(Config{Format: JSONFormat}, "old_static_field", "old_static_value")
 				output = new(bytes.Buffer)
 				logger.SetOutput(output)
 				logger.SetStaticField("new_static_field", "new_static_value")
@@ -321,7 +320,7 @@ var _ = Describe("Logging functions", func() {
 		Context("When called with a known format", func() {
 			It("returns that format", func() {
 				Expect(SanitizeFormat(PlainTextFormat)).To(Equal(PlainTextFormat))
-				Expect(SanitizeFormat(JsonFormat)).To(Equal(JsonFormat))
+				Expect(SanitizeFormat(JSONFormat)).To(Equal(JSONFormat))
 			})
 		})
 
@@ -331,7 +330,7 @@ var _ = Describe("Logging functions", func() {
 					os.Setenv("LOG_ENCODING", "json")
 					initLogging()
 
-					Expect(SanitizeFormat(LogFormat("whut"))).To(Equal(JsonFormat))
+					Expect(SanitizeFormat(LogFormat("whut"))).To(Equal(JSONFormat))
 
 					os.Setenv("LOG_ENCODING", "text")
 					initLogging()
@@ -635,7 +634,7 @@ var _ = Describe("Logging functions", func() {
 		var output *bytes.Buffer
 
 		BeforeEach(func() {
-			logger = New(Config{Format: JsonFormat})
+			logger = New(Config{Format: JSONFormat})
 			output = new(bytes.Buffer)
 			logger.SetOutput(output)
 		})

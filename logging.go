@@ -20,15 +20,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Package log provids a severity-based key/value logging replacement for Go's
+// Package log provides a severity-based key/value logging replacement for Go's
 // standard logger.
 //
 // The output is a simple and clean logging format that strikes the perfect
 // balance between being human readable and easy to write parsing tools for.
 //
 // Examples:
-//   ERROR | MyLibrary | Could not connect to server. | url='http://timehop.com/' error='timed out'
-//   INFO  | MyLibrary | Something happened.
+//
+//	ERROR | MyLibrary | Could not connect to server. | url='http://timehop.com/' error='timed out'
+//	INFO  | MyLibrary | Something happened.
 package log
 
 import (
@@ -36,6 +37,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"strconv"
 	"strings"
@@ -132,14 +134,14 @@ func SetPrefix(prefix string) {
 
 // Fatal outputs a severe error message just before terminating the process.
 // Use judiciously.
-func Fatal(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Fatal(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Fatal(description, keysAndValues...)
 }
 
 // Error outputs an error message with an optional list of key/value pairs.
-func Error(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Error(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Error(description, keysAndValues...)
 }
 
@@ -147,8 +149,8 @@ func Error(id, description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelWarn, calling this method will yield no
 // side effects.
-func Warn(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Warn(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Warn(description, keysAndValues...)
 }
 
@@ -156,8 +158,8 @@ func Warn(id, description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelInfo, calling this method will yield no
 // side effects.
-func Info(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Info(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Info(description, keysAndValues...)
 }
 
@@ -165,8 +167,8 @@ func Info(id, description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelDebug, calling this method will yield no
 // side effects.
-func Debug(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Debug(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Debug(description, keysAndValues...)
 }
 
@@ -174,8 +176,8 @@ func Debug(id, description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelTrace, calling this method will yield no
 // side effects.
-func Trace(id, description string, keysAndValues ...interface{}) {
-	keysAndValues = append([]interface{}{"golog_id", id}, keysAndValues...)
+func Trace(id, description string, keysAndValues ...any) {
+	keysAndValues = append([]any{"golog_id", id}, keysAndValues...)
 	DefaultLogger.Trace(description, keysAndValues...)
 }
 
@@ -203,17 +205,17 @@ func SetTimestampFlags(flags int) {
 }
 
 type Logger interface {
-	Fatal(description string, keysAndValues ...interface{})
-	Error(description string, keysAndValues ...interface{})
-	Warn(description string, keysAndValues ...interface{})
-	Info(description string, keysAndValues ...interface{})
-	Debug(description string, keysAndValues ...interface{})
-	Trace(description string, keysAndValues ...interface{})
+	Fatal(description string, keysAndValues ...any)
+	Error(description string, keysAndValues ...any)
+	Warn(description string, keysAndValues ...any)
+	Info(description string, keysAndValues ...any)
+	Debug(description string, keysAndValues ...any)
+	Trace(description string, keysAndValues ...any)
 
 	SetLevel(level LogLevel)
 	SetOutput(w io.Writer)
 	SetTimestampFlags(flags int)
-	SetStaticField(name string, value interface{})
+	SetStaticField(name string, value any)
 }
 
 // Logger config. Default/unset values for each attribute are safe.
@@ -227,11 +229,11 @@ type LogFormat string
 const (
 	DefaultFormat   LogFormat = "" // Use env variable, defaulting to PlainTextFormat
 	PlainTextFormat LogFormat = "text"
-	JsonFormat      LogFormat = "json"
+	JSONFormat      LogFormat = "json"
 )
 
 // New creates a new logger instance.
-func New(conf Config, staticKeysAndValues ...interface{}) Logger {
+func New(conf Config, staticKeysAndValues ...any) Logger {
 	var prefix string
 	var flags int
 	var formatter formatLogEvent
@@ -239,7 +241,7 @@ func New(conf Config, staticKeysAndValues ...interface{}) Logger {
 
 	format := SanitizeFormat(conf.Format)
 
-	if format == JsonFormat {
+	if format == JSONFormat {
 		formatter = formatLogEventAsJson
 
 		// Don't mess up the json by letting logger print these:
@@ -256,7 +258,7 @@ func New(conf Config, staticKeysAndValues ...interface{}) Logger {
 		flags = defaultFlags
 	}
 
-	// Set 'ID' config as a static field, but before reading the varargs suplied
+	// Set 'ID' config as a static field, but before reading the varargs supplied
 	// fields, so that they can override the config.
 	if conf.ID != "" {
 		staticArgs["golog_id"] = conf.ID
@@ -268,7 +270,7 @@ func New(conf Config, staticKeysAndValues ...interface{}) Logger {
 		// logs-as-data, like metrics on staticKeys or elasticsearch. But, instead of
 		// throwing the corrupt data out, serialize it into a string, which both
 		// keeps the info, and maintains key-value integrity.
-		staticKeysAndValues = []interface{}{"corruptStaticFields", flattenKeyValues(staticKeysAndValues)}
+		staticKeysAndValues = []any{"corruptStaticFields", flattenKeyValues(staticKeysAndValues)}
 	}
 
 	// Do this after handling prefix, so that individual loggers can override
@@ -301,13 +303,13 @@ func NewDefault() Logger {
 }
 
 func SanitizeFormat(format LogFormat) LogFormat {
-	if format == PlainTextFormat || format == JsonFormat {
+	if format == PlainTextFormat || format == JSONFormat {
 		return format
 	} else {
 		// Whether it's explicitly a DefaultFormat, or it's an unrecognized value,
 		// try to take from env var.
 		envFormat := os.Getenv("LOG_ENCODING")
-		if envFormat == string(JsonFormat) || envFormat == string(PlainTextFormat) {
+		if envFormat == string(JSONFormat) || envFormat == string(PlainTextFormat) {
 			return LogFormat(envFormat)
 		}
 	}
@@ -333,7 +335,7 @@ type logger struct {
 }
 
 // Fatal outputs an error message with an optional list of key/value pairs and exits
-func (s *logger) Fatal(description string, keysAndValues ...interface{}) {
+func (s *logger) Fatal(description string, keysAndValues ...any) {
 	if s.level < LevelFatal {
 		return
 	}
@@ -342,7 +344,7 @@ func (s *logger) Fatal(description string, keysAndValues ...interface{}) {
 }
 
 // Error outputs an error message with an optional list of key/value pairs.
-func (s *logger) Error(description string, keysAndValues ...interface{}) {
+func (s *logger) Error(description string, keysAndValues ...any) {
 	if s.level < LevelError {
 		return
 	}
@@ -353,7 +355,7 @@ func (s *logger) Error(description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelWarn, calling this method will yield no
 // side effects.
-func (s *logger) Warn(description string, keysAndValues ...interface{}) {
+func (s *logger) Warn(description string, keysAndValues ...any) {
 	if s.level < LevelWarn {
 		return
 	}
@@ -364,7 +366,7 @@ func (s *logger) Warn(description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelInfo, calling this method will yield no
 // side effects.
-func (s *logger) Info(description string, keysAndValues ...interface{}) {
+func (s *logger) Info(description string, keysAndValues ...any) {
 	if s.level < LevelInfo {
 		return
 	}
@@ -375,7 +377,7 @@ func (s *logger) Info(description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelDebug, calling this method will yield no
 // side effects.
-func (s *logger) Debug(description string, keysAndValues ...interface{}) {
+func (s *logger) Debug(description string, keysAndValues ...any) {
 	if s.level < LevelDebug {
 		return
 	}
@@ -386,14 +388,14 @@ func (s *logger) Debug(description string, keysAndValues ...interface{}) {
 //
 // If LogLevel is set below LevelTrace, calling this method will yield no
 // side effects.
-func (s *logger) Trace(description string, keysAndValues ...interface{}) {
+func (s *logger) Trace(description string, keysAndValues ...any) {
 	if s.level < LevelTrace {
 		return
 	}
 	s.logMessage(LevelTraceName, description, keysAndValues...)
 }
 
-func (s *logger) logMessage(level LogLevelName, description string, keysAndValues ...interface{}) {
+func (s *logger) logMessage(level LogLevelName, description string, keysAndValues ...any) {
 	// If there are an odd number of keysAndValue, then there's probably one
 	// missing, which means we'd interpret a value as a key, which can be bad for
 	// logs-as-data, like metrics on keys or elasticsearch. But, instead of
@@ -401,15 +403,15 @@ func (s *logger) logMessage(level LogLevelName, description string, keysAndValue
 	// keeps the info, and maintains key-value integrity.
 	if len(keysAndValues)%2 == 1 {
 		// But, before checking for corrupt keys, remove golog_id, if present, cuz
-		// that's an auto-field, so don't let user's missuse of keysAndValues mess up
+		// that's an auto-field, so don't let user's misuse of keysAndValues mess up
 		// the ID, which they didn't do incorrectly.
 		if len(keysAndValues) >= 2 && keysAndValues[0] == "golog_id" {
-			keysAndValues = []interface{}{
+			keysAndValues = []any{
 				"golog_id", keysAndValues[1],
 				"corruptFields", flattenKeyValues(keysAndValues[2:]),
 			}
 		} else {
-			keysAndValues = []interface{}{"corruptFields", flattenKeyValues(keysAndValues)}
+			keysAndValues = []any{"corruptFields", flattenKeyValues(keysAndValues)}
 		}
 	}
 
@@ -435,7 +437,7 @@ func (s *logger) SetTimestampFlags(flags int) {
 }
 
 // Add a key/value field to every log line from this logger.
-func (s *logger) SetStaticField(name string, value interface{}) {
+func (s *logger) SetStaticField(name string, value any) {
 	s.staticArgs[name] = fmt.Sprintf("%v", value)
 }
 
@@ -444,12 +446,12 @@ type formatLogEvent func(
 	level LogLevelName,
 	description string,
 	staticFields map[string]string,
-	extraFieldKeysAndValues ...interface{},
+	extraFieldKeysAndValues ...any,
 ) string
 
 // Format is "SEVERITY | Description [| k1='v1' k2='v2' k3=]"
 // with key/value pairs being optional, depending on whether args are provided
-func formatLogEventAsPlainText(flags int, level LogLevelName, description string, staticFields map[string]string, args ...interface{}) string {
+func formatLogEventAsPlainText(flags int, level LogLevelName, description string, staticFields map[string]string, args ...any) string {
 	// A full log statement is <id> | <severity> | <description> | <keys and values>
 	items := make([]string, 0, 8)
 
@@ -475,7 +477,7 @@ func formatLogEventAsPlainText(flags int, level LogLevelName, description string
 			}
 
 			if !existsInArgs {
-				args = append([]interface{}{key, value}, args...)
+				args = append([]any{key, value}, args...)
 			}
 		}
 	}
@@ -505,7 +507,7 @@ func formatLogEventAsPlainText(flags int, level LogLevelName, description string
 
 // expandKeyValuePairs converts a list of arguments into a string with the
 // format "k='v' foo='bar' bar=".
-func expandKeyValuePairs(keyValuePairs []interface{}) string {
+func expandKeyValuePairs(keyValuePairs []any) string {
 	kvPairs := make([]string, 0, len(keyValuePairs)/2)
 
 	// Just ignore the last dangling kv if odd #, cuz bug.
@@ -518,7 +520,7 @@ func expandKeyValuePairs(keyValuePairs []interface{}) string {
 	return strings.Join(kvPairs, " ")
 }
 
-func formatLogEventAsJson(flags int, level LogLevelName, msg string, staticFields map[string]string, extraFields ...interface{}) string {
+func formatLogEventAsJson(flags int, level LogLevelName, msg string, staticFields map[string]string, extraFields ...any) string {
 	entry := jsonLogEntry{
 		Timestamp: time.Now().String(),
 		Level:     level,
@@ -529,9 +531,7 @@ func formatLogEventAsJson(flags int, level LogLevelName, msg string, staticField
 	var numExtraKeyValuePairs int = (len(extraFields) + 1) / 2
 
 	entry.Fields = make(map[string]string, len(staticFields)+numExtraKeyValuePairs)
-	for key, value := range staticFields {
-		entry.Fields[key] = value
-	}
+	maps.Copy(entry.Fields, staticFields)
 
 	currentKey := ""
 	for i, field := range extraFields {
@@ -555,7 +555,7 @@ type jsonLogEntry struct {
 	Fields    map[string]string `json:"fields,omitempty"`
 }
 
-func flattenKeyValues(keysAndValues []interface{}) string {
+func flattenKeyValues(keysAndValues []any) string {
 	stringKVs := make([]string, len(keysAndValues))
 	for i, kv := range keysAndValues {
 		stringKVs[i] = fmt.Sprintf("%v", kv)
